@@ -1,0 +1,37 @@
+# Backend Dockerfile
+FROM python:3.11-slim
+
+# Définir le répertoire de travail
+WORKDIR /app
+
+# Variables d'environnement
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+
+# Installer les dépendances système
+RUN apt-get update && apt-get install -y \
+    gcc \
+    g++ \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copier les requirements
+COPY requirements.txt .
+
+# Installer les dépendances Python
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Télécharger les ressources NLTK
+RUN python -c "import nltk; nltk.download('punkt'); nltk.download('stopwords'); nltk.download('wordnet'); nltk.download('punkt_tab')"
+
+# Copier le code source
+COPY . .
+
+# Créer le dossier pour les modèles
+RUN mkdir -p models
+
+# Exposer le port
+EXPOSE 5000
+
+# Commande par défaut
+CMD ["python", "app.py"]

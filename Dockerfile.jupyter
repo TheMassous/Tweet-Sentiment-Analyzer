@@ -1,0 +1,43 @@
+# Dockerfile pour Jupyter avec PySpark
+FROM jupyter/pyspark-notebook:latest
+
+USER root
+
+# Installer des dépendances système supplémentaires
+RUN apt-get update && apt-get install -y \
+    curl \
+    vim \
+    && rm -rf /var/lib/apt/lists/*
+
+USER jovyan
+
+# Installer des packages Python supplémentaires
+RUN pip install --no-cache-dir \
+    pyspark==3.5.0 \
+    wordcloud==1.9.3 \
+    matplotlib==3.8.2 \
+    seaborn==0.13.0 \
+    plotly==5.18.0 \
+    nltk==3.8.1 \
+    pandas==2.1.4 \
+    numpy==1.26.2 \
+    scikit-learn==1.3.2
+
+# Télécharger les ressources NLTK
+RUN python3 -c "import nltk; \
+    nltk.download('punkt'); \
+    nltk.download('stopwords'); \
+    nltk.download('wordnet'); \
+    nltk.download('punkt_tab')"
+
+# Créer les dossiers de travail
+RUN mkdir -p /home/jovyan/notebooks \
+    /home/jovyan/data \
+    /home/jovyan/scripts \
+    /home/jovyan/models
+
+# Définir le répertoire de travail
+WORKDIR /home/jovyan
+
+# Port Jupyter
+EXPOSE 8888

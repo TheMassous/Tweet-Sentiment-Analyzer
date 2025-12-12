@@ -1,0 +1,148 @@
+services:
+  # ==========================================
+  # SPARK CLUSTER (Big Data)
+  # ==========================================
+  
+  # Spark Master
+  spark-master:
+    image: apache/spark-py:latest
+    container_name: spark-master
+    hostname: spark-master
+    environment:
+      - SPARK_NO_DAEMONIZE=true
+    ports:
+      - "8080:8080"  # Spark Master Web UI
+      - "7077:7077"  # Spark Master
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master
+    volumes:
+      - ./spark-data:/opt/spark-data
+      - ./Tweets.csv:/opt/spark-data/Tweets.csv
+      - ./spark-notebooks:/opt/notebooks
+      - ./spark-scripts:/opt/spark-scripts
+    networks:
+      - tweets-network
+    restart: unless-stopped
+
+  # Spark Worker 1
+  spark-worker-1:
+    image: apache/spark-py:latest
+    container_name: spark-worker-1
+    hostname: spark-worker-1
+    environment:
+      - SPARK_NO_DAEMONIZE=true
+      - SPARK_WORKER_MEMORY=2G
+      - SPARK_WORKER_CORES=2
+    depends_on:
+      - spark-master
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077
+    volumes:
+      - ./spark-data:/opt/spark-data
+    networks:
+      - tweets-network
+    restart: unless-stopped
+
+  # Spark Worker 2
+  spark-worker-2:
+    image: apache/spark-py:latest
+    container_name: spark-worker-2
+    hostname: spark-worker-2
+    environment:
+      - SPARK_NO_DAEMONIZE=true
+      - SPARK_WORKER_MEMORY=2G
+      - SPARK_WORKER_CORES=2
+    depends_on:
+      - spark-master
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077
+    volumes:
+      - ./spark-data:/opt/spark-data
+    networks:
+      - tweets-network
+    restart: unless-stopped
+
+  # Jupyter Notebook avec PySpark
+  jupyter:
+    build:
+      context: .
+      dockerfile: Dockerfile.jupyter
+    container_name: jupyter-pyspark
+    hostname: jupyter
+    environment:
+      - JUPYTER_ENABLE_LAB=yes
+      - SPARK_MASTER=spark://spark-master:7077
+      - PYSPARK_PYTHON=/usr/local/bin/python3
+    ports:
+      - "8888:8888"  # Jupyter Lab
+    volumes:
+      - ./spark-notebooks:/home/jovyan/work/notebooks
+      - ./data:/home/jovyan/work/data
+      - ./spark-scripts:/home/jovyan/work/scripts
+      - ./spark-data:/home/jovyan/work/spark-data
+    depends_on:
+      - spark-master
+      - spark-worker-1
+      - spark-worker-2
+    networks:
+      - tweets-network
+    restart: unless-stopped
+    command: start-notebook.sh --NotebookApp.token='' --NotebookApp.password=''
+
+  # ==========================================
+  # BACKEND FLASK (API REST)
+  # ==========================================
+  
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: tweets-backend
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./Tweets.csv:/app/Tweets.csv
+      - ./models:/app/models
+      - ./spark-data:/app/spark-data
+    environment:
+      - FLASK_ENV=production
+      - PYTHONUNBUFFERED=1
+      - SPARK_MASTER=spark://spark-master:7077
+    networks:
+      - tweets-network
+    depends_on:
+      - spark-master
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # ==========================================
+  # FRONTEND NGINX
+  # ==========================================
+  
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: tweets-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - tweets-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+networks:
+  tweets-network:
+    driver: bridge
+
+volumes:
+  spark-data:
+  spark-notebooks:

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🐦 Analyse de Sentiments - Twitter</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Particules de fond -->
+    <div class="particles"></div>
+    
+    <!-- En-tête -->
+    <header class="header">
+        <div class="container">
+            <div class="logo">
+                <span class="logo-icon">🐦</span>
+                <h1>Tweet Sentiment Analyzer</h1>
+            </div>
+            <p class="subtitle">Analyse de sentiments avec Word Embeddings & Machine Learning</p>
+        </div>
+    </header>
+
+    <!-- Contenu principal -->
+    <main class="main-content">
+        <div class="container">
+            
+            <!-- Section de prédiction -->
+            <section class="prediction-section card">
+                <h2 class="section-title">
+                    <span class="icon">🎯</span>
+                    Analyser un Tweet
+                </h2>
+                
+                <div class="input-group">
+                    <textarea 
+                        id="tweetInput" 
+                        class="tweet-input" 
+                        placeholder="Entrez votre tweet ici... (ex: I love this amazing product! 🎉)"
+                        rows="4"
+                        maxlength="280"
+                    ></textarea>
+                    <div class="char-counter">
+                        <span id="charCount">0</span> / 280
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button id="predictBtn" class="btn btn-primary">
+                        <span class="btn-icon">🔮</span>
+                        Analyser le Sentiment
+                    </button>
+                    <button id="clearBtn" class="btn btn-secondary">
+                        <span class="btn-icon">🗑️</span>
+                        Effacer
+                    </button>
+                </div>
+
+                <!-- Zone de résultat -->
+                <div id="resultSection" class="result-section hidden">
+                    <div class="result-header">
+                        <h3>Résultat de l'Analyse</h3>
+                    </div>
+                    
+                    <div class="sentiment-badge" id="sentimentBadge">
+                        <div class="badge-icon" id="badgeIcon">😊</div>
+                        <div class="badge-text">
+                            <span class="badge-label">Sentiment détecté</span>
+                            <span class="badge-sentiment" id="sentimentText">Positive</span>
+                        </div>
+                    </div>
+
+                    <div class="confidence-section">
+                        <div class="confidence-label">
+                            <span>Confiance:</span>
+                            <span id="confidenceValue" class="confidence-value">95%</span>
+                        </div>
+                        <div class="confidence-bar">
+                            <div id="confidenceProgress" class="confidence-progress"></div>
+                        </div>
+                    </div>
+
+                    <div class="probabilities-section">
+                        <h4>Probabilités détaillées</h4>
+                        <div class="probability-bars">
+                            <div class="probability-item">
+                                <div class="prob-label">
+                                    <span class="prob-icon positive-icon">😊</span>
+                                    <span>Positive</span>
+                                </div>
+                                <div class="prob-bar-container">
+                                    <div class="prob-bar prob-bar-positive" id="probPositive" style="width: 0%"></div>
+                                    <span class="prob-value" id="probPositiveValue">0%</span>
+                                </div>
+                            </div>
+                            
+                            <div class="probability-item">
+                                <div class="prob-label">
+                                    <span class="prob-icon neutral-icon">😐</span>
+                                    <span>Neutre</span>
+                                </div>
+                                <div class="prob-bar-container">
+                                    <div class="prob-bar prob-bar-neutral" id="probNeutral" style="width: 0%"></div>
+                                    <span class="prob-value" id="probNeutralValue">0%</span>
+                                </div>
+                            </div>
+                            
+                            <div class="probability-item">
+                                <div class="prob-label">
+                                    <span class="prob-icon negative-icon">😢</span>
+                                    <span>Négative</span>
+                                </div>
+                                <div class="prob-bar-container">
+                                    <div class="prob-bar prob-bar-negative" id="probNegative" style="width: 0%"></div>
+                                    <span class="prob-value" id="probNegativeValue">0%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Zone de chargement -->
+                <div id="loadingSection" class="loading-section hidden">
+                    <div class="spinner"></div>
+                    <p>Analyse en cours...</p>
+                </div>
+
+                <!-- Zone d'erreur -->
+                <div id="errorSection" class="error-section hidden">
+                    <div class="error-icon">⚠️</div>
+                    <p id="errorMessage">Une erreur est survenue</p>
+                </div>
+            </section>
+
+            <!-- Section des statistiques -->
+            <section class="stats-section card">
+                <h2 class="section-title">
+                    <span class="icon">📊</span>
+                    Statistiques du Dataset
+                </h2>
+                
+                <div id="statsContent" class="stats-content">
+                    <div class="stat-card">
+                        <div class="stat-icon">📝</div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="totalTweets">-</div>
+                            <div class="stat-label">Total Tweets</div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card positive-stat">
+                        <div class="stat-icon">😊</div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="positiveTweets">-</div>
+                            <div class="stat-label">Positifs</div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card neutral-stat">
+                        <div class="stat-icon">😐</div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="neutralTweets">-</div>
+                            <div class="stat-label">Neutres</div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card negative-stat">
+                        <div class="stat-icon">😢</div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="negativeTweets">-</div>
+                            <div class="stat-label">Négatifs</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section exemples -->
+            <section class="examples-section card">
+                <h2 class="section-title">
+                    <span class="icon">💡</span>
+                    Exemples de Tweets
+                </h2>
+                
+                <div class="examples-grid">
+                    <div class="example-card" data-text="I love this amazing product! It's absolutely fantastic! 🎉">
+                        <div class="example-sentiment positive">Positif</div>
+                        <p class="example-text">I love this amazing product! It's absolutely fantastic! 🎉</p>
+                        <button class="btn-example">Tester</button>
+                    </div>
+                    
+                    <div class="example-card" data-text="This is terrible. I hate it so much. Worst experience ever.">
+                        <div class="example-sentiment negative">Négatif</div>
+                        <p class="example-text">This is terrible. I hate it so much. Worst experience ever.</p>
+                        <button class="btn-example">Tester</button>
+                    </div>
+                    
+                    <div class="example-card" data-text="It's okay, nothing special. Just another regular product.">
+                        <div class="example-sentiment neutral">Neutre</div>
+                        <p class="example-text">It's okay, nothing special. Just another regular product.</p>
+                        <button class="btn-example">Tester</button>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>🎓 Projet d'Analyse de Sentiments avec Word2Vec & Machine Learning</p>
+            <p class="footer-tech">Technologies: Python • Flask • Scikit-learn • Gensim • NLTK • Docker</p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
