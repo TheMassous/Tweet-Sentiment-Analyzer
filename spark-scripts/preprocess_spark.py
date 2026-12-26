@@ -47,6 +47,8 @@ class SparkTweetPreprocessor:
             inferSchema=True,
             encoding='utf-8'
         )
+        # Ignorer les lignes sans sentiment
+        df = df.dropna(subset=["sentiment"])
         
         print(f"✅ {df.count()} tweets chargés")
         print(f"   Colonnes: {df.columns}")

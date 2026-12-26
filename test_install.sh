@@ -135,6 +135,6 @@ if [ $ERRORS -eq 0 ]; then
     echo "  3. Ou manuel : python3 app.py"
 else
     echo "⚠️  $ERRORS erreur(s) détectée(s)"
-    echo "Consultez le GUIDE_UBUNTU.md pour la résolution"
+    echo "Consultez le README.md"
 fi
 echo "=========================================="

@@ -34,9 +34,10 @@ services:
       - SPARK_WORKER_CORES=2
     depends_on:
       - spark-master
-    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker --work-dir /tmp/spark-work spark://spark-master:7077
     volumes:
       - ./spark-data:/opt/spark-data
+      - ./Tweets.csv:/opt/spark-data/Tweets.csv
     networks:
       - tweets-network
     restart: unless-stopped
@@ -52,9 +53,10 @@ services:
       - SPARK_WORKER_CORES=2
     depends_on:
       - spark-master
-    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker --work-dir /tmp/spark-work spark://spark-master:7077
     volumes:
       - ./spark-data:/opt/spark-data
+      - ./Tweets.csv:/opt/spark-data/Tweets.csv
     networks:
       - tweets-network
     restart: unless-stopped
@@ -71,12 +73,15 @@ services:
       - SPARK_MASTER=spark://spark-master:7077
       - PYSPARK_PYTHON=/usr/local/bin/python3
     ports:
-      - "8888:8888"  # Jupyter Lab
+      - "127.0.0.1:8888:8888"  # Jupyter Lab (no password, so only from this computer)
     volumes:
       - ./spark-notebooks:/home/jovyan/work/notebooks
       - ./data:/home/jovyan/work/data
       - ./spark-scripts:/home/jovyan/work/scripts
       - ./spark-data:/home/jovyan/work/spark-data
+      - ./Tweets.csv:/home/jovyan/work/spark-data/Tweets.csv
+      - ./spark-data:/opt/spark-data  # paths used by spark-scripts
+      - ./Tweets.csv:/opt/spark-data/Tweets.csv
     depends_on:
       - spark-master
       - spark-worker-1
@@ -100,22 +105,18 @@ services:
     volumes:
       - ./Tweets.csv:/app/Tweets.csv
       - ./models:/app/models
-      - ./spark-data:/app/spark-data
     environment:
       - FLASK_ENV=production
       - PYTHONUNBUFFERED=1
-      - SPARK_MASTER=spark://spark-master:7077
     networks:
       - tweets-network
-    depends_on:
-      - spark-master
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 40s
+      start_period: 180s  # the first start trains the model
 
   # ==========================================
   # FRONTEND NGINX
@@ -134,7 +135,7 @@ services:
       - tweets-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1/"]
       interval: 30s
       timeout: 10s
       retries: 3

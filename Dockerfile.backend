@@ -33,5 +33,5 @@ RUN mkdir -p models
 # Exposer le port
 EXPOSE 5000
 
-# Commande par défaut
-CMD ["python", "app.py"]
+# Au premier démarrage, entraîner le modèle s'il n'existe pas encore
+CMD ["sh", "-c", "[ -f models/classifier.joblib ] || python train_model.py; exec python app.py"]

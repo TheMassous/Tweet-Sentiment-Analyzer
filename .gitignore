@@ -32,3 +32,10 @@ models/*.joblib
 .DS_Store
 .env.local
 node_modules/
+
+# Jupyter autosaves
+.ipynb_checkpoints/
+
+# Written by spark-scripts
+spark-data/preprocessed_tweets.parquet/
+spark-data/models/
