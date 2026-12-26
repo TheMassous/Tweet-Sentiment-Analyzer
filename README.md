@@ -41,7 +41,7 @@ It has two parts:
 flowchart LR
     CSV[("27,481 tweets")] --> CLEAN["Cleaning<br/>and tokens"]
     CLEAN --> TF["TF-IDF<br/>Spark"]
-    TF --> LR["Logistic regression"]
+    TF --> LOGREG["Logistic regression"]
     TF --> NB["Naive Bayes"]
     CSV --> W2V["Word2Vec<br/>gensim"]
     W2V --> RF["Random Forest<br/>scikit-learn"]
